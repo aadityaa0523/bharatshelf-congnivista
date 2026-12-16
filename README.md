@@ -36,7 +36,7 @@ The "Matching benchmark" tab runs 30 synthetic Hindi, Hinglish and English phras
 
 ## Record the 60-second demo video
 
-Needs ffmpeg on your PATH (Windows: `winget install Gyan.FFmpeg`).
+Needs ffmpeg on your PATH (Windows: `winget install Gyan.FFmpeg`). To use your installed Edge instead of Playwright's browser, set `PW_CHANNEL=msedge`.
 
 ```
 npx playwright install chromium
@@ -44,7 +44,7 @@ npm start                    # keep it running in one terminal
 npm run video                # in a second terminal
 ```
 
-Output in `out/`: `bharatshelf-demo.mp4` (1920×1080, 60 s), `bharatshelf-demo-720p.mp4`, `captions.srt`, and the title and end cards. The recording follows this order: title card, Hindi enquiry, Hindi order, AI and rules pipeline, payment and settlement, guardrails, AI off, end card. If the AI is slow, the build speeds the recording up slightly to stay at 60 seconds and warns you; re-record if it looks rushed.
+Output in `out/`: `bharatshelf-demo.mp4` (1920x1080, 60 s), `bharatshelf-demo-720p.mp4`, `captions.srt`, and the title and end cards. The recording follows this order: title card, Hindi enquiry, Hindi order, AI and rules pipeline, payment and settlement, guardrails, AI off, end card. If the AI is slow, the build speeds the recording up slightly to stay at 60 seconds and warns you; re-record if it looks rushed.
 
 ## Files
 
@@ -55,7 +55,7 @@ Output in `out/`: `bharatshelf-demo.mp4` (1920×1080, 60 s), `bharatshelf-demo-7
 | `record/record.mjs` | Playwright script that records the demo and renders the cards |
 | `record/build.mjs` | ffmpeg assembly into the final video |
 | `record/cards/` | Title and end cards |
-| `docs/one-page-submission.md` | Round 1 one-page idea submission |
+| `docs/one-page-submission.md` | Round 1 one-page idea submission (`npm run pdf` renders `docs/BharatShelf-OnePage-CONGNIVISTA.pdf`) |
 | `docs/antigravity-demo-video-prompt.md` | Prompt for making the video with Antigravity instead |
 | `test/` | `npm test`: checks the shim injection, JSON parsing and caption timing |
 

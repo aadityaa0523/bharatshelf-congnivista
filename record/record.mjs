@@ -20,7 +20,7 @@ const CURSOR = `addEventListener('DOMContentLoaded', () => {
 });`;
 
 await mkdir(OUT, {recursive: true});
-const browser = await chromium.launch();
+const browser = await chromium.launch({channel: process.env.PW_CHANNEL}); // PW_CHANNEL=msedge uses installed Edge
 
 // Cards
 const card = await browser.newPage({viewport: {width: W, height: H}});

@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
+    "pdf": "node docs/make-pdf.mjs",
     "record": "node record/record.mjs",
     "build-video": "node record/build.mjs",
     "video": "npm run record && npm run build-video"
