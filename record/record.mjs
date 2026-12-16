@@ -1,7 +1,7 @@
 // Records the 46-second middle of the demo video from the running app (npm start first),
-// and renders the title and end cards. Writes out/raw.webm, out/title.png, out/end.png, out/marks.json.
+// and renders the title and end cards. Writes out/frames/, out/frames.txt, out/title.png, out/end.png, out/marks.json.
 import { chromium } from 'playwright';
-import { mkdir, writeFile, rename, rm } from 'node:fs/promises';
+import { mkdir, writeFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const APP = process.env.APP_URL || 'http://localhost:5173/';
@@ -32,14 +32,26 @@ for (const name of ['title', 'end']) {
 await card.close();
 
 // Recording
-const ctx = await browser.newContext({viewport: {width: W, height: H}, recordVideo: {dir: OUT, size: {width: W, height: H}}});
+// Frames come from the browser's screencast, so no Playwright video download is needed.
+const ctx = await browser.newContext({viewport: {width: W, height: H}});
 await ctx.addInitScript(CURSOR);
-const videoStart = Date.now();
 const page = await ctx.newPage();
 await page.goto(APP);
 await page.addStyleTag({content: 'body{zoom:1.15}'});
 await page.evaluate(() => document.fonts.ready);
 await page.mouse.move(W / 2, H / 2);
+await rm(OUT + 'frames', {recursive: true, force: true});
+await mkdir(OUT + 'frames');
+const cdp = await ctx.newCDPSession(page);
+const frames = [];
+cdp.on('Page.screencastFrame', async f => {
+  const file = `frames/${String(frames.length).padStart(5, '0')}.jpg`;
+  frames.push({file, t: Date.now()});
+  await writeFile(OUT + file, Buffer.from(f.data, 'base64'));
+  await cdp.send('Page.screencastFrameAck', {sessionId: f.sessionId}).catch(() => {});
+});
+await cdp.send('Page.startScreencast', {format: 'jpeg', quality: 88, maxWidth: W, maxHeight: H});
+await page.waitForTimeout(300);
 const t0 = Date.now();
 
 const now = () => (Date.now() - t0) / 1000;
@@ -118,11 +130,17 @@ await seg(39, 'Switch the AI off and Raju is back to English customs forms. That
 
 await until(REC);
 const recLen = now();
-const video = page.video();
-await ctx.close();
+await cdp.send('Page.stopScreencast');
 await browser.close();
 
-await rm(OUT + 'raw.webm', {force: true});
-await rename(await video.path(), OUT + 'raw.webm');
-await writeFile(OUT + 'marks.json', JSON.stringify({offset: (t0 - videoStart) / 1000, recLen, caps}, null, 2));
+// ffmpeg concat list: each frame shown until the next one; frames before t0 collapse into the first.
+const end = t0 + recLen * 1000;
+const kept = frames.filter((f, i) => i + 1 === frames.length || frames[i + 1].t > t0);
+if (!kept.length) throw new Error('No frames captured');
+const list = kept.map((f, i) => {
+  const from = Math.max(f.t, t0), to = i + 1 < kept.length ? kept[i + 1].t : end;
+  return `file '${f.file}'\nduration ${Math.max(0.001, (to - from) / 1000).toFixed(3)}`;
+});
+await writeFile(OUT + 'frames.txt', list.join('\n') + `\nfile '${kept.at(-1).file}'\n`);
+await writeFile(OUT + 'marks.json', JSON.stringify({recLen, caps}, null, 2));
 console.log(`Recorded ${recLen.toFixed(1)} s. Next: npm run build-video`);

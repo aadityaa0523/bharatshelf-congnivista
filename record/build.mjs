@@ -7,7 +7,7 @@ import { captions } from './srt.mjs';
 const TITLE = 5, REC = 46, END = 9;
 
 function ffmpeg(args) {
-  const r = spawnSync('ffmpeg', args, {stdio: 'inherit'});
+  const r = spawnSync(process.env.FFMPEG || 'ffmpeg', args, {stdio: 'inherit'});
   if (r.error) { console.error('ffmpeg not found. Install it (Windows: winget install Gyan.FFmpeg) and re-run.'); process.exit(1); }
   if (r.status) process.exit(r.status);
 }
@@ -22,7 +22,7 @@ const style = 'FontName=Arial,FontSize=13,PrimaryColour=&H00FFFFFF,BorderStyle=3
 ffmpeg([
   '-y',
   '-loop', '1', '-t', String(TITLE), '-i', 'out/title.png',
-  '-ss', m.offset.toFixed(3), '-t', m.recLen.toFixed(3), '-i', 'out/raw.webm',
+  '-f', 'concat', '-safe', '0', '-i', 'out/frames.txt',
   '-loop', '1', '-t', String(END), '-i', 'out/end.png',
   '-f', 'lavfi', '-t', String(TITLE + len + END), '-i', 'anullsrc=r=48000:cl=stereo',
   '-filter_complex',
