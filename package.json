@@ -1,0 +1,18 @@
+{
+  "name": "bharatshelf",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BharatShelf: a voice-first AI export desk for India's small manufacturers. Hackathon prototype by team CONGNIVISTA.",
+  "type": "module",
+  "engines": { "node": ">=20.12" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "record": "node record/record.mjs",
+    "build-video": "node record/build.mjs",
+    "video": "npm run record && npm run build-video"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}

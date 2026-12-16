@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BharatShelf export desk prototype</title>
+<meta name="claude:search" content="A working prototype of an AI export desk for small Indian manufacturers. A merchant speaks or types an order in Hindi, the page extracts the order, matches it to a product catalogue, runs rule checks, prices the parcel and drafts export documents, while a buyer view shows the English quote. Includes a matching benchmark and an AI on/off switch.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f8,#0e1116);--card:light-dark(#fff,#181c23);--ink:light-dark(#14181f,#e8eaee);--mute:light-dark(#5b6270,#9aa2b1);--line:light-dark(#dde1e8,#2a303a);--pri:light-dark(#1d3fbf,#7f9bff);--priBg:light-dark(#e8edff,#1b2547);--brass:light-dark(#9a6a00,#e2b04a);--brassBg:light-dark(#fff3d6,#3a2c0c);--bad:light-dark(#c4321f,#ff7a66);--badBg:light-dark(#ffe9e5,#3d1712);--ok:light-dark(#1f7a3a,#6fd68f);--okBg:light-dark(#e6f6ea,#123220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Mukta,"Nirmala UI",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--pri);color:#fff;padding:14px max(16px,3vw)}
+header h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:800}
+header p{margin:4px 0 0;font-size:14px;opacity:.92}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+button,select,textarea,input{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:6px 14px;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+header button{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
+header button[aria-pressed=true]{background:#fff;color:var(--pri);font-weight:600}
+main{padding:16px max(16px,3vw);max-width:1400px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h2{margin:0 0 4px;font-size:20px;line-height:1.2}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chips button{font-size:14px;min-height:40px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msg{border-radius:12px;padding:10px 12px;margin:8px 0;max-width:92%}
+.msg.in{background:var(--bg);border:1px solid var(--line)}
+.msg.out{background:var(--priBg);margin-left:auto}
+.msg small{display:block;color:var(--mute);font-size:13px}
+ol.steps{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.steps li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.steps .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:600}
+.tag{font-size:13px;border-radius:6px;padding:0 7px;font-weight:600}
+.tag.ai{background:var(--priBg);color:var(--pri)}
+.tag.rule{background:var(--brassBg);color:var(--brass)}
+.tag.person{background:var(--okBg);color:var(--ok)}
+.st{margin-left:auto;font-size:13px;font-weight:600}
+.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}.st.wait{color:var(--mute)}.st.warn{color:var(--brass)}
+.out{font-size:14px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.alert{border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px}
+.alert.bad{background:var(--badBg);color:var(--bad)}
+.alert.warn{background:var(--brassBg);color:var(--brass)}
+.alert.ok{background:var(--okBg);color:var(--ok)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+td.n,th.n{text-align:right}
+.scroll{overflow-x:auto}
+.big{font-size:28px;font-weight:800;line-height:1.1}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpi{background:var(--bg);border-radius:12px;padding:10px}
+.kpi small{color:var(--mute);font-size:13px}
+.form label{display:block;font-size:13px;color:var(--mute);margin-top:8px}
+.form input{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--bg);font-size:16px}
+.note{font-size:13px;color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:min(760px,94vw);width:100%;padding:0}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.doc{padding:20px;font-size:14px}
+.doc h3{margin:0 0 6px;font-size:20px}
+.mic[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#fff}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div>
+      <h1>BharatShelf export desk</h1>
+      <p>Hackathon prototype for the Paytm Build for India AI Hackathon. Not a Paytm product. Catalogue codes, rates and payments are demo data; no real money moves.</p>
+    </div>
+    <div class="tabs" role="group" aria-label="Views">
+      <button id="tDemo" aria-pressed="true">Merchant journey</button>
+      <button id="tBench" aria-pressed="false">Matching benchmark</button>
+      <button id="tAi" aria-pressed="true" title="Turn the AI off to see what the merchant faces without it">AI on</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="vDemo">
+  <div id="aiState" class="alert warn" hidden></div>
+  <div class="grid">
+    <!-- merchant -->
+    <div class="card" lang="hi">
+      <h2>राजू का ऐप · Moradabad</h2>
+      <p class="sub">Merchant side, in Hindi</p>
+      <div id="buyerMsgCard" class="msg in"><small>लंदन से नया संदेश</small><span id="buyerMsgHi">संदेश का हिंदी अनुवाद देखने के लिए नीचे बटन दबाएं।</span></div>
+      <div class="row"><button id="bTranslate">संदेश हिंदी में सुनें</button></div>
+      <div id="aiFlow">
+        <label for="say" class="note">अपना ऑर्डर बोलें या लिखें</label>
+        <textarea id="say" placeholder="जैसे: लंदन की दुकान को 20 पीतल के दीया सेट, एक सेट 12 पाउंड, 4 किलो का पार्सल"></textarea>
+        <div class="row">
+          <button id="bMic" class="mic" aria-pressed="false" hidden>🎙 बोलें</button>
+          <button id="bRun" class="pri">ऑर्डर बनाएं</button>
+        </div>
+        <div class="chips" aria-label="Demo orders">
+          <button data-p="0">कैटलॉग वाला ऑर्डर</button>
+          <button data-p="1">नया उत्पाद</button>
+          <button data-p="2">प्रतिबंधित सामान</button>
+          <button data-p="3">संदिग्ध ऑर्डर</button>
+        </div>
+        <div id="mOut"></div>
+        <div id="settle"></div>
+      </div>
+      <div id="noAi" class="form" lang="en" hidden>
+        <div class="alert bad">Without AI: the merchant must fill this English export form himself.</div>
+        <label>Exporter IEC</label><input>
+        <label>Product description (English, as per invoice)</label><input>
+        <label>ITC-HS code, 8 digits (search 12,000+ tariff lines)</label><input>
+        <label>Export policy check (Schedule 2, ITC-HS): Free / Restricted / Prohibited</label><input>
+        <label>Incoterm (FOB, CIF, DAP, DDP)</label><input>
+        <label>Destination tariff code and duty rate</label><input>
+        <label>Rules of origin criterion under India–UK CETA Annex 3A</label><input>
+        <label>Invoice value in foreign currency, freight, insurance</label><input>
+        <label>Net and gross weight, packages, dimensions</label><input>
+        <label>Reply to buyer (in English)</label><input>
+      </div>
+    </div>
+
+    <!-- pipeline -->
+    <div class="card">
+      <h2>What happens inside</h2>
+      <p class="sub"><span class="tag ai">AI</span> language model or speech &nbsp; <span class="tag rule">Rules</span> fixed tables and checks &nbsp; <span class="tag person">Person</span> human review</p>
+      <ol class="steps" id="steps"></ol>
+    </div>
+
+    <!-- buyer -->
+    <div class="card">
+      <h2>Lantern &amp; Loom · London</h2>
+      <p class="sub">Buyer side, in English (sample buyer)</p>
+      <div class="msg in"><small>Buyer</small><span id="buyerMsg">Hi Raju, we run a gift shop in London. Could you send 20 brass diya sets before Diwali? What would the price be including shipping? — Clara</span></div>
+      <div id="bOut"></div>
+    </div>
+  </div>
+</section>
+
+<section id="vBench" hidden>
+  <div class="card">
+    <h2>Catalogue matching benchmark</h2>
+    <p class="sub">30 product phrases in Hindi, Hinglish and English, written by the team as a synthetic test set: 22 are in the demo catalogue and 8 are not. A match counts as automatic only at confidence 0.80 or above; everything else goes to the customs broker. This is not the broker-labelled field test planned for the pilot.</p>
+    <div class="row"><button id="bBench" class="pri">Run benchmark</button><span id="benchProg" class="note"></span></div>
+    <div class="kpis" id="benchKpi"></div>
+    <div class="scroll"><table id="benchTbl"></table></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>Demo catalogue</h2>
+    <p class="sub">Codes are demo values for the prototype and must be verified by a licensed customs broker before any real shipment.</p>
+    <div class="scroll"><table id="catTbl"></table></div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg"><div class="doc" id="dlgBody"></div><div class="row" style="padding:0 20px 20px"><button id="dlgSave">Download</button><button id="dlgClose" class="pri">Close</button></div></dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const money = (n, c) => (c === 'GBP' ? '£' : c === 'USD' ? '$' : c + ' ') + n.toFixed(2);
+
+// Demo data. shortcut: static tables dated 16 Dec 2026; production pulls broker-verified catalogue and dated tariff tables.
+const CAT = [
+  {id:'diya', hi:'पीतल का दीया सेट', en:'Brass diya set (oil lamp)', code:'9405 50 51', kg:0.18, p:[6,25]},
+  {id:'bell', hi:'पीतल की मंदिर घंटी', en:'Brass temple bell', code:'8306 10 00', kg:0.5, p:[5,40]},
+  {id:'statue', hi:'पीतल की मूर्ति', en:'Brass statue or figurine', code:'8306 29 90', kg:1.2, p:[10,120]},
+  {id:'frame', hi:'पीतल का फोटो फ्रेम', en:'Brass photo frame', code:'8306 30 00', kg:0.4, p:[5,30]},
+  {id:'bottle', hi:'तांबे की पानी की बोतल', en:'Copper water bottle', code:'7418 10 21', kg:0.35, p:[6,25]},
+  {id:'bowl', hi:'पीतल का कटोरा', en:'Brass serving bowl', code:'7418 10 24', kg:0.3, p:[4,30]},
+  {id:'planter', hi:'पीतल का गमला', en:'Brass planter pot', code:'7419 80 90', kg:0.9, p:[8,60]},
+  {id:'handle', hi:'पीतल का दरवाज़े का हैंडल', en:'Brass door handle or knob', code:'8302 41 10', kg:0.25, p:[3,20]},
+  {id:'tray', hi:'स्टील की सर्विंग ट्रे', en:'Stainless steel serving tray', code:'7323 93 90', kg:0.8, p:[6,35]},
+  {id:'candle', hi:'लोहे का कैंडल स्टैंड', en:'Iron candle holder', code:'9405 50 40', kg:0.6, p:[5,30]}
+];
+const BLOCK = [
+  {k:['ivory','हाथी दांत','hathi dant','haathi daant'], en:'Ivory and wildlife articles: export prohibited (Wild Life (Protection) Act, 1972 and ITC-HS export policy).', hi:'हाथी दांत या जंगली जानवरों से बनी चीज़ों का निर्यात प्रतिबंधित है। यह ऑर्डर नहीं बनेगा।'},
+  {k:['red sanders','red sandalwood','लाल चंदन','lal chandan','रक्त चंदन','rakt chandan'], en:'Red sanders: export prohibited under DGFT export policy except as specifically permitted; also listed in CITES Appendix II.', hi:'लाल चंदन से बनी चीज़ों का निर्यात सामान्य तौर पर प्रतिबंधित है। बिना सरकारी अनुमति यह ऑर्डर नहीं बनेगा।'},
+  {k:['antique','प्राचीन','100 saal','100 साल'], en:'Antiquities over 100 years old need permission under the Antiquities and Art Treasures Act, 1972.', hi:'100 साल से पुरानी कलाकृति के निर्यात के लिए सरकारी अनुमति चाहिए।'}
+];
+const SANCTION = ['north korea','iran','syria','cuba']; // sample list only
+const FX = {GBP:118, USD:88}; // assumed rates, 16 Dec 2026
+const LANE = {
+  UK:{cur:'GBP', freight:kg => Math.max(1800, 950*kg), duty:0, dutyNote:'0% under India–UK CETA if the product meets the rule of origin (estimate; broker confirms)', vat:0.20},
+  US:{cur:'USD', freight:kg => Math.max(2200, 1100*kg), duty:0.17, dutyNote:'17% sample rate under the reported December 2026 interim deal (estimate; check HTS line)', vat:0}
+};
+const PRESET = [
+  'लंदन की दुकान को 20 पीतल के दीया सेट, एक सेट 12 पाउंड, कुल 4 किलो का पार्सल',
+  'न्यूयॉर्क के ग्राहक को 15 पीतल के घोड़े वाले बुकएंड, 40 डॉलर एक, 9 किलो',
+  'लंदन को 5 लाल चंदन की मूर्ति, 30 पाउंड एक, 3 किलो',
+  'लंदन को 2 पीतल के दीया सेट, एक सेट 900 पाउंड, 0.1 किलो का पार्सल'
+];
+// Cached answers so the stage demo still runs if the AI is unreachable.
+const CACHE = {
+  [PRESET[0]]:{order:{product_text:'brass diya sets',product_hi:'पीतल के दीया सेट',quantity:20,unit_price:12,currency:'GBP',buyer:'gift shop',city:'London',country:'UK',weight_kg:4,missing:[]},match:{id:'diya',confidence:0.96,alternatives:['candle'],reason:'Brass oil lamp set'},reply:'Hello Clara, 20 brass diya sets at £12 each. Total with express shipping to London is shown below. We can dispatch within 5 days of payment.'},
+  [PRESET[1]]:{order:{product_text:'brass horse bookends',product_hi:'पीतल के घोड़े वाले बुकएंड',quantity:15,unit_price:40,currency:'USD',buyer:'customer',city:'New York',country:'US',weight_kg:9,missing:[]},match:{id:null,confidence:0.35,alternatives:['statue'],reason:'Bookends are not in the catalogue; closest is a figurine'}},
+  [PRESET[2]]:{order:{product_text:'red sandalwood statues',product_hi:'लाल चंदन की मूर्ति',quantity:5,unit_price:30,currency:'GBP',buyer:null,city:'London',country:'UK',weight_kg:3,missing:['buyer']}},
+  [PRESET[3]]:{order:{product_text:'brass diya sets',product_hi:'पीतल के दीया सेट',quantity:2,unit_price:900,currency:'GBP',buyer:null,city:'London',country:'UK',weight_kg:0.1,missing:['buyer']},match:{id:'diya',confidence:0.95,alternatives:[],reason:'Brass oil lamp set'}}
+};
+
+const C = window.claude;
+const use = n => (C && C.use ? C.use(n).catch(() => null) : Promise.resolve(null));
+const sampleP = use('sample'), ttsP = use('tts'), dlP = use('downloads'), dicP = use('dictation');
+let aiOn = true, cur = null, docs = {}, dlgName = '';
+
+async function ask(prompt, json) {
+  const s = await sampleP;
+  if (!s) throw {code:'unavailable'};
+  return json ? s.json(prompt, {modelTier:'default'}) : (await s(prompt, {modelTier:'quick'})).text.trim();
+}
+function blankSteps() {
+  const S = [
+    ['speech','Speech to text','ai'],['extract','Order extraction','ai'],['rules','Export and sanctions rules','rule'],
+    ['match','Catalogue match','ai'],['code','Export code from verified catalogue','rule'],['broker','Customs broker review','person'],
+    ['fraud','Fraud checks','rule'],['price','Landed cost','rule'],['docs','Documents','rule'],['reply','Buyer reply translation','ai']
+  ];
+  $('steps').innerHTML = S.map(([id,t,k]) => `<li id="s-${id}"><div class="h">${t}<span class="tag ${k}">${k==='ai'?'AI':k==='rule'?'Rules':'Person'}</span><span class="st wait">waiting</span></div><div class="out"></div></li>`).join('');
+}
+function step(id, st, text, label) {
+  const li = $('s-' + id); if (!li) return;
+  const s = li.querySelector('.st'); s.className = 'st ' + st; s.textContent = label || {ok:'done',bad:'blocked',warn:'needs review',wait:'waiting'}[st];
+  li.querySelector('.out').textContent = text || '';
+}
+const mOut = h => $('mOut').insertAdjacentHTML('beforeend', h);
+const bOut = h => $('bOut').insertAdjacentHTML('beforeend', h);
+
+async function run() {
+  const text = $('say').value.trim();
+  if (!text) { $('say').focus(); return; }
+  blankSteps(); $('mOut').innerHTML = ''; $('bOut').innerHTML = ''; $('settle').innerHTML = ''; docs = {};
+  $('bRun').disabled = true;
+  const cached = CACHE[text]; let usedCache = false;
+  step('speech','ok','“' + text + '”');
+  try {
+    // 1. extract
+    let order;
+    try {
+      order = await ask(`You extract an export order from a Hindi or Hinglish transcript spoken by a small Indian handicraft maker.
+Return JSON only, no prose:
+{"product_text": short English name of the product as said, "product_hi": the product in Hindi, "quantity": number or null, "unit_price": number or null, "currency": "GBP"|"USD"|"EUR"|"INR"|null, "buyer": string or null, "city": string or null, "country": "UK"|"US"|country name|null, "weight_kg": total parcel weight number or null, "missing": [names of fields not stated]}
+Never guess a number that was not said. पाउंड means GBP, डॉलर means USD. London means UK; New York means US.
+Transcript: <<<${text}>>>`, true);
+    } catch (e) { if (!cached) throw e; order = cached.order; usedCache = true; }
+    step('extract','ok', `${order.quantity ?? '?'} × ${order.product_text} @ ${order.unit_price ?? '?'} ${order.currency ?? ''} → ${order.city ?? '?'}, ${order.country ?? '?'}; parcel ${order.weight_kg ?? '?'} kg` + (usedCache ? '\n(cached answer: AI unreachable here)' : ''));
+    if (order.quantity == null || order.unit_price == null || !order.country) {
+      step('extract','warn','Missing: ' + ['quantity','unit_price','country'].filter(f => order[f] == null).join(', '));
+      mOut(`<div class="alert warn">ऑर्डर अधूरा है। कृपया मात्रा, दाम और देश बताइए। हम कोई अंक अंदाज़े से नहीं भरते।</div>`); return;
+    }
+    // 2. rules
+    const hay = (text + ' ' + order.product_text + ' ' + (order.product_hi || '')).toLowerCase();
+    const hit = BLOCK.find(b => b.k.some(k => hay.includes(k)));
+    const sanc = SANCTION.find(c => (order.country + ' ' + (order.city || '')).toLowerCase().includes(c));
+    if (hit || sanc) {
+      step('rules','bad', hit ? hit.en : 'Destination is on the sample sanctions list.');
+      mOut(`<div class="alert bad"><b>ऑर्डर रोका गया।</b> ${esc(hit ? hit.hi : 'यह देश प्रतिबंध सूची में है, इसलिए ऑर्डर नहीं बनेगा।')}</div>`);
+      say(hit ? hit.hi : 'यह ऑर्डर नहीं बनेगा।'); return;
+    }
+    step('rules','ok','No prohibited or restricted item found; destination not on the sanctions list (sample rule set).');
+    const lane = LANE[order.country];
+    if (!lane) { step('price','warn','Corridor not in the pilot (UK and US only).'); mOut(`<div class="alert warn">पायलट में अभी सिर्फ़ ब्रिटेन और अमेरिका के ऑर्डर हैं।</div>`); return; }
+    // 3. match
+    let m;
+    try {
+      if (usedCache) throw 0;
+      m = await matchProduct(order.product_text + ' / ' + (order.product_hi || ''));
+    } catch (e) { if (!cached?.match) throw e; m = cached.match; usedCache = true; }
+    const item = CAT.find(c => c.id === m.id);
+    step('match', item && m.confidence >= 0.8 ? 'ok' : 'warn', item ? `${item.en} · confidence ${m.confidence.toFixed(2)}${m.confidence < 0.8 ? ' (below 0.80)' : ''}\n${m.reason || ''}` : `No confident match · confidence ${Number(m.confidence||0).toFixed(2)}\n${m.reason || ''}`);
+    if (!item || m.confidence < 0.8) {
+      step('code','wait','Not issued: the system never invents an export code.','not issued');
+      step('broker','warn','Sent to the customs broker queue with transcript and photos. Target reply: same working day.');
+      mOut(`<div class="alert warn"><b>यह उत्पाद आपके कैटलॉग में नहीं है।</b> हमने इसे कस्टम ब्रोकर को भेज दिया है। कोड तय होने पर आपको सूचना मिलेगी।</div>`);
+      say('यह उत्पाद आपके कैटलॉग में नहीं है। हमने इसे कस्टम ब्रोकर को भेज दिया है।'); return;
+    }
+    step('code','ok', `ITC-HS ${item.code} from catalogue entry “${item.en}” (demo code; broker verification required)`);
+    step('broker','ok','Not needed: catalogue item with verified code.','not needed');
+    // 4. fraud
+    const qty = order.quantity, kg = order.weight_kg ?? +(qty * item.kg).toFixed(2);
+    const unitGbp = order.unit_price * FX[order.currency || lane.cur] / FX.GBP;
+    const flags = [];
+    if (kg < 0.4 * qty * item.kg) flags.push(`Declared ${kg} kg is far below the expected ${(qty*item.kg).toFixed(1)} kg for ${qty} units.`);
+    if (unitGbp > 5 * item.p[1]) flags.push(`Unit price about £${unitGbp.toFixed(0)} is over 5× the usual top price of £${item.p[1]} for this product.`);
+    if (flags.length) {
+      step('fraud','bad', flags.join('\n') + '\nSettlement would be held for review by the risk team.','held for review');
+      mOut(`<div class="alert bad"><b>ऑर्डर जांच के लिए रोका गया।</b> दाम या वज़न सामान्य से बहुत अलग है। हमारी टीम आपसे संपर्क करेगी।</div>`); return;
+    }
+    step('fraud','ok','Price and weight are within the normal range for this product.');
+    // 5. price
+    const c = lane.cur, fx = FX[c];
+    const goods = qty * order.unit_price * FX[order.currency || c] / fx;
+    const freightInr = lane.freight(kg), freight = freightInr / fx;
+    const duty = (goods + freight) * lane.duty, vat = (goods + freight + duty) * lane.vat;
+    cur = {order, item, c, fx, goods, freight, freightInr, duty, vat, kg, lane};
+    step('price','ok', `Goods ${money(goods,c)} + freight ${money(freight,c)} (${inr(freightInr)}, sample rate card) = ${money(goods+freight,c)} paid to Raju.\nBuyer's import costs, paid at import (DAP): duty ${money(duty,c)} — ${lane.dutyNote}${vat ? `; VAT ${money(vat,c)}, reclaimable by a VAT-registered shop` : ''}.`);
+    step('docs','ok','Invoice, packing list' + (c === 'GBP' ? ' and draft origin declaration' : '') + ' ready after payment.');
+    mOut(`<div class="alert ok"><b>ऑर्डर तैयार।</b> ${esc(qty)} × ${esc(item.hi)}, कोड ${esc(item.code)}। खरीदार को ${esc(money(goods+freight,c))} का कोटेशन भेजा गया।</div>`);
+    // 6. reply
+    let reply;
+    try {
+      if (usedCache) throw 0;
+      reply = await ask(`Write a short, polite English WhatsApp reply from Raju, a brass maker in Moradabad, to a ${order.city} shop. Facts, use exactly: ${qty} ${item.en} at ${money(order.unit_price, order.currency || c)} each; express shipping ${money(freight,c)}; total ${money(goods+freight,c)}; dispatch within 5 days of payment; payment by bank transfer or card through the link. Two or three sentences. Output only the message.`);
+    } catch (e) { reply = cached?.reply || `Hello, ${qty} ${item.en} at ${money(order.unit_price, c)} each. Total with express shipping is ${money(goods+freight,c)}. We dispatch within 5 days of payment.`; }
+    step('reply','ok','Merchant approved reply, translated to English. Price and quantity are taken from the confirmed order.');
+    bOut(`<div class="msg out"><small>Raju (translated from Hindi)</small>${esc(reply)}</div>
+      <div class="card" style="padding:12px"><b>Quote</b><table>
+      <tr><td>${esc(qty)} × ${esc(item.en)}</td><td class="n">${money(goods,c)}</td></tr>
+      <tr><td>Express shipping, ${esc(kg)} kg</td><td class="n">${money(freight,c)}</td></tr>
+      <tr><th>Pay now</th><th class="n">${money(goods+freight,c)}</th></tr>
+      <tr><td colspan="2" class="note">Paid by you at import (DAP): duty ${money(duty,c)}${vat ? `, import VAT ${money(vat,c)}` : ''}. Estimates.</td></tr></table>
+      <div class="row" style="margin-top:8px"><button class="pri" id="bPay">Pay by bank transfer (test)</button><button id="bPayCard">Pay by card (test)</button></div>
+      <p class="note">Test mode: no money moves. In production the payment goes to a PPSL inward collection account at an AD Category-I bank.</p></div>`);
+    $('bPay').onclick = () => pay('bank'); $('bPayCard').onclick = () => pay('card');
+  } catch (e) {
+    mOut(`<div class="alert warn">AI is not available in this view. Try a demo order chip, which has a cached answer, or open the page on claude.ai.</div>`);
+  } finally { $('bRun').disabled = false; }
+}
+
+async function matchProduct(said) {
+  const list = CAT.map(c => `${c.id} | ${c.hi} | ${c.en}`).join('\n');
+  return ask(`Match the product a merchant described to their catalogue.
+Catalogue (id | Hindi | English):
+${list}
+Product said: "${said}"
+Return JSON only: {"id": catalogue id or null, "confidence": number 0 to 1, "alternatives": [up to 2 ids], "reason": short English}.
+Give confidence 0.80 or more only if it is clearly the same kind of product and material. If the product is not in the catalogue, id is null.`, true);
+}
+
+function pay(how) {
+  const {order, item, c, fx, goods, freight, freightInr} = cur;
+  const fee = goods * (how === 'bank' ? 0.01 : 0.035);
+  const gross = (goods + freight) * fx, settled = gross - fee * fx, net = settled - freightInr - 149;
+  const id = 'BS-' + Date.now().toString().slice(-6);
+  makeDocs(id);
+  $('bPay').disabled = $('bPayCard').disabled = true;
+  bOut(`<div class="alert ok">Payment received (test). Order ${esc(id)}.</div><div class="row">
+    <button data-d="invoice">Invoice</button><button data-d="packing">Packing list</button>${c === 'GBP' ? '<button data-d="origin">Origin declaration (draft)</button>' : ''}</div>`);
+  document.querySelectorAll('#bOut [data-d]').forEach(b => b.onclick = () => showDoc(b.dataset.d));
+  $('settle').innerHTML = `<div class="alert ok">भुगतान आ गया (टेस्ट)। पैकेट तैयार करें। <br><button id="bPick" class="pri" style="margin-top:6px">कूरियर पिकअप (सिमुलेशन)</button></div>`;
+  $('bPick').onclick = () => {
+    $('bPick').disabled = true;
+    const line = `${order.city || 'विदेश'} के ऑर्डर का भुगतान ${inr(settled)} आपके बैंक खाते में भेजा जा रहा है। कूरियर ${inr(freightInr)} और एक्सपोर्ट पैक 149 रुपये अलग से कटेंगे।`;
+    $('settle').insertAdjacentHTML('beforeend', `<div class="card" style="padding:12px;margin-top:8px"><b>सेटलमेंट (सिमुलेशन)</b><table>
+      <tr><td>खरीदार से मिला</td><td class="n">${inr(gross)}</td></tr>
+      <tr><td>पेमेंट फ़ीस (${how === 'bank' ? '1%' : '3.5%'})</td><td class="n">−${inr(fee*fx)}</td></tr>
+      <tr><th>बैंक में</th><th class="n">${inr(settled)}</th></tr>
+      <tr><td>कूरियर बिल (UPI Autopay)</td><td class="n">−${inr(freightInr)}</td></tr>
+      <tr><td>एक्सपोर्ट पैक</td><td class="n">−₹149</td></tr>
+      <tr><th>राजू के पास</th><th class="n">${inr(net)}</th></tr></table>
+      <p class="note">Trigger: courier pickup scan and shipping bill number (simulated). Courier and pack fees are billed separately, never deducted from the cross-border account.</p></div>`);
+    say(line);
+  };
+}
+
+function makeDocs(id) {
+  const {order, item, c, goods, freight, kg} = cur;
+  const today = new Date().toLocaleDateString('en-GB');
+  const head = t => `<h3>${t}</h3><p>Exporter: Raju Brass Works, Moradabad, Uttar Pradesh, India · IEC: demo · GSTIN: demo<br>Buyer: ${esc(order.buyer || 'Buyer')}, ${esc(order.city)}, ${esc(order.country)}<br>Order ${esc(id)} · ${today}</p>`;
+  docs.invoice = head('Commercial invoice (draft)') + `<table><tr><th>Description</th><th>ITC-HS</th><th class="n">Qty</th><th class="n">Unit</th><th class="n">Amount</th></tr>
+    <tr><td>${esc(item.en)}, handmade in India</td><td>${esc(item.code)}</td><td class="n">${esc(order.quantity)}</td><td class="n">${money(order.unit_price,c)}</td><td class="n">${money(goods,c)}</td></tr>
+    <tr><td colspan="4">Freight (express courier)</td><td class="n">${money(freight,c)}</td></tr>
+    <tr><th colspan="4">Total</th><th class="n">${money(goods+freight,c)}</th></tr></table>
+    <p>Terms: DAP ${esc(order.city)}. Supply meant for export under Letter of Undertaking without payment of IGST.</p><p class="note">Draft generated by the prototype. Demo code; to be verified by a licensed customs broker.</p>`;
+  docs.packing = head('Packing list (draft)') + `<table><tr><th>Item</th><th class="n">Qty</th><th class="n">Gross weight</th><th>Packages</th></tr>
+    <tr><td>${esc(item.en)}</td><td class="n">${esc(order.quantity)}</td><td class="n">${esc(kg)} kg</td><td>1 carton</td></tr></table>`;
+  docs.origin = head('Origin declaration (draft for broker review)') + `<p>Draft declaration of preferential origin for the India–United Kingdom CETA. The final text must follow the official Annex 3B template, and the product must meet the Annex 3A product-specific rule for ${esc(item.code)}.</p>
+    <p>The exporter of the products covered by this document declares that, except where otherwise clearly indicated, these products are of India preferential origin.</p><p>Place and date: Moradabad, ${today}. Exporter: Raju Brass Works.</p><p class="note">Not valid until reviewed by a customs broker.</p>`;
+}
+function showDoc(k) {
+  dlgName = k; $('dlgBody').innerHTML = docs[k]; $('dlg').showModal();
+}
+$('dlgClose').onclick = () => $('dlg').close();
+$('dlgSave').onclick = async () => {
+  const d = await dlP;
+  if (!d) { $('dlgSave').textContent = 'Download not available here'; return; }
+  const html = `<!DOCTYPE html><meta charset="utf-8"><title>${dlgName}</title><body style="font:14px sans-serif;max-width:760px;margin:24px auto">${docs[dlgName]}</body>`;
+  d.save({filename: `bharatshelf-${dlgName}.html`, data: new Blob([html], {type:'text/html'})}).catch(() => {});
+};
+
+let ttsOk = true;
+async function say(text) {
+  const t = await ttsP; if (!t || !ttsOk) return;
+  t.speak(text, {language:'hi'}).catch(e => { if (e && e.code === 'not_granted') ttsOk = false; });
+}
+
+$('bTranslate').onclick = async () => {
+  $('bTranslate').disabled = true;
+  let hi;
+  try { hi = await ask(`Translate this message into simple Hindi in Devanagari for a small shop owner. Keep names and numbers exact. Output only the translation.\n\n${$('buyerMsg').textContent}`); }
+  catch (e) { hi = 'नमस्ते राजू, हमारी लंदन में गिफ्ट की दुकान है। क्या आप दिवाली से पहले 20 पीतल के दीया सेट भेज सकते हैं? शिपिंग मिलाकर दाम कितना होगा? — क्लारा'; }
+  $('buyerMsgHi').textContent = hi; say(hi); $('bTranslate').disabled = false;
+};
+$('bRun').onclick = run;
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { $('say').value = PRESET[+b.dataset.p]; run(); });
+
+// dictation
+dicP.then(d => {
+  if (!d) return;
+  const b = $('bMic'); b.hidden = false; let base = '';
+  d.onPartial(({text}) => { $('say').value = base + text; });
+  d.onFinal(({text}) => { base += text + ' '; $('say').value = base; });
+  d.onState(({state}) => { b.setAttribute('aria-pressed', state === 'listening'); b.textContent = state === 'listening' ? '■ रोकें' : '🎙 बोलें'; });
+  b.onclick = () => {
+    if (b.getAttribute('aria-pressed') === 'true') { d.stop(); return; }
+    base = ''; d.start().catch(() => { b.hidden = true; });
+  };
+});
+
+// AI switch and tabs
+$('tAi').onclick = () => {
+  aiOn = !aiOn; $('tAi').setAttribute('aria-pressed', aiOn); $('tAi').textContent = aiOn ? 'AI on' : 'AI off';
+  $('aiFlow').hidden = !aiOn; $('noAi').hidden = aiOn; $('bTranslate').disabled = !aiOn;
+  $('buyerMsgHi').textContent = aiOn ? 'संदेश का हिंदी अनुवाद देखने के लिए नीचे बटन दबाएं।' : 'Hi Raju, we run a gift shop in London… (English only: no translation without AI)';
+  if (aiOn) { blankSteps(); $('mOut').innerHTML = $('bOut').innerHTML = $('settle').innerHTML = ''; }
+  else document.querySelectorAll('#steps .st').forEach(s => { s.className = 'st wait'; s.textContent = 'off'; });
+};
+const view = v => { $('vDemo').hidden = v !== 'demo'; $('vBench').hidden = v !== 'bench'; $('tDemo').setAttribute('aria-pressed', v === 'demo'); $('tBench').setAttribute('aria-pressed', v === 'bench'); };
+$('tDemo').onclick = () => view('demo'); $('tBench').onclick = () => view('bench');
+
+// benchmark: synthetic, team-written phrases; label = catalogue id or null (should go to broker)
+const BENCH = [
+  ['पीतल का दीया','diya'],['brass diya set','diya'],['peetal ke diye','diya'],['पूजा वाला पीतल का दीपक','diya'],
+  ['पीतल की घंटी','bell'],['mandir wali ghanti brass ki','bell'],['brass temple bell','bell'],
+  ['पीतल की गणेश मूर्ति','statue'],['brass buddha statue','statue'],['peetal ka hathi showpiece','statue'],
+  ['पीतल का फोटो फ्रेम','frame'],['engraved brass photo frame','frame'],
+  ['तांबे की पानी की बोतल','bottle'],['copper bottle 1 litre','bottle'],
+  ['पीतल का कटोरा','bowl'],['brass katori serving bowl','bowl'],
+  ['पीतल का गमला','planter'],['brass flower pot planter','planter'],
+  ['पीतल का दरवाज़े का हैंडल','handle'],['brass door knob','handle'],
+  ['स्टील की ट्रे','tray'],['lohe ka candle stand','candle'],
+  ['पीतल के घोड़े वाले बुकएंड',null],['लकड़ी का संदूक',null],['कांच की चूड़ियां',null],['ऊनी शॉल',null],
+  ['चमड़े का बैग',null],['brass hookah',null],['marble coaster set',null],['पीतल की तलवार',null]
+];
+$('catTbl').innerHTML = '<tr><th>Product</th><th>Hindi</th><th>ITC-HS (demo)</th><th class="n">kg per unit</th></tr>' + CAT.map(c => `<tr><td>${esc(c.en)}</td><td lang="hi">${esc(c.hi)}</td><td>${esc(c.code)}</td><td class="n">${c.kg}</td></tr>`).join('');
+$('bBench').onclick = async () => {
+  if (!(await sampleP)) { $('benchProg').textContent = 'AI is not available in this view; open the page on claude.ai.'; return; }
+  $('bBench').disabled = true;
+  const rows = []; let auto = 0, esc8 = 0, wrong = 0, correct = 0;
+  for (let i = 0; i < BENCH.length; i++) {
+    const [p, lab] = BENCH[i]; $('benchProg').textContent = `Running ${i + 1} of ${BENCH.length}…`;
+    let m; try { m = await matchProduct(p); } catch (e) { m = {id:null, confidence:0, reason:'error'}; }
+    const conf = Number(m.confidence) || 0, isAuto = !!m.id && conf >= 0.8;
+    let res;
+    if (isAuto && m.id === lab) { res = 'correct'; correct++; auto++; }
+    else if (isAuto) { res = 'confident wrong'; wrong++; auto++; }
+    else { res = lab ? 'sent to broker' : 'correctly sent to broker'; esc8++; }
+    rows.push(`<tr><td lang="hi">${esc(p)}</td><td>${esc(lab ?? 'not in catalogue')}</td><td>${esc(m.id ?? '—')}</td><td class="n">${conf.toFixed(2)}</td><td>${res}</td></tr>`);
+    $('benchTbl').innerHTML = '<tr><th>Phrase</th><th>Expected</th><th>Matched</th><th class="n">Confidence</th><th>Result</th></tr>' + rows.join('');
+  }
+  const inCat = BENCH.filter(b => b[1]).length;
+  $('benchKpi').innerHTML = [
+    ['Correct automatic matches', `${correct} of ${inCat}`],
+    ['Sent to broker', `${esc8} of ${BENCH.length}`],
+    ['Confident wrong answers', `${wrong}`],
+    ['Run on', new Date().toLocaleString('en-GB')]
+  ].map(([k, v]) => `<div class="kpi"><small>${k}</small><div class="big">${esc(v)}</div></div>`).join('');
+  $('benchProg').textContent = 'Done. Synthetic test set; not a substitute for the broker-labelled pilot test.';
+  $('bBench').disabled = false;
+};
+
+blankSteps();
+}
+</script>
+</body>
+</html>
